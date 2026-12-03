@@ -83,10 +83,50 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.network_interfaces : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_interfaces : (
         alltrue([for item in v.ip_configuration : (length(item.name) > 0)])
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_interfaces : (
+        alltrue([for item in v.ip_configuration : (item.private_ip_address_version == null || (contains(["IPv4", "IPv6"], item.private_ip_address_version)))])
+      )
+    ])
+    error_message = "must be one of: IPv4, IPv6"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_interfaces : (
+        alltrue([for item in v.ip_configuration : (contains(["Dynamic", "Static"], item.private_ip_address_allocation))])
+      )
+    ])
+    error_message = "must be one of: Dynamic, Static"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_interfaces : (
+        v.auxiliary_mode == null || (contains(["AcceleratedConnections", "Floating", "MaxConnections", "None"], v.auxiliary_mode))
+      )
+    ])
+    error_message = "must be one of: AcceleratedConnections, Floating, MaxConnections, None"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_interfaces : (
+        v.auxiliary_sku == null || (contains(["A8", "A4", "A1", "A2", "None"], v.auxiliary_sku))
+      )
+    ])
+    error_message = "must be one of: A8, A4, A1, A2, None"
   }
   validation {
     condition = alltrue([
@@ -120,6 +160,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 14 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 9 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
